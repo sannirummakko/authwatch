@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>authwatch: SSH attack dashboard</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <h1>authwatch</h1>
+  <form class="upload" onsubmit="return false">
+    <label>Log year <input id="year" type="number" min="2000" max="2100"></label>
+    <label>API key <input id="key" type="password" autocomplete="off" placeholder="only if enabled"></label>
+    <label class="btn">Upload auth log<input id="file" type="file" accept=".log,.txt,text/plain" hidden></label>
+  </form>
+</header>
+<p id="status" role="status" aria-live="polite"></p>
+<main>
+  <section id="summary" class="summary" aria-label="Summary"></section>
+  <section class="hero" aria-labelledby="h-chart">
+    <h2 id="h-chart">Failed logins per hour</h2>
+    <div class="chart"><canvas id="chart" role="img" aria-label="Bar chart of failed logins per hour"></canvas></div>
+  </section>
+  <div class="cols">
+    <section aria-labelledby="h-alerts">
+      <div class="bar"><h2 id="h-alerts">Alerts</h2>
+        <label>Show <select id="sev"><option value="low">all severities</option><option value="medium">medium and above</option><option value="high">high and above</option><option value="critical">critical only</option></select></label>
+      </div>
+      <div class="scroll"><table><thead><tr><th>Severity</th><th>Rule</th><th>Source IP</th><th>Events</th><th>First seen</th><th>What happened</th></tr></thead><tbody id="alerts"></tbody></table></div>
+    </section>
+    <section aria-labelledby="h-ips">
+      <h2 id="h-ips">Most active attackers</h2>
+      <ol id="ips" class="ips"></ol>
+    </section>
+  </div>
+  <section aria-labelledby="h-events">
+    <div class="bar"><h2 id="h-events">Events</h2>
+      <label>IP <input id="f-ip" maxlength="64"></label>
+      <label>User <input id="f-user" maxlength="64"></label>
+      <label>Type <select id="f-type"><option value="">any</option><option value="failed_login">failed login</option><option value="accepted_login">accepted login</option><option value="invalid_user">invalid user</option></select></label>
+      <button id="clear" type="button">Clear filters</button>
+    </div>
+    <div class="scroll"><table><thead><tr><th>Time</th><th>Type</th><th>User</th><th>Source IP</th><th>Method</th></tr></thead><tbody id="events"></tbody></table></div>
+    <div class="pager"><button id="prev" type="button">Previous</button><span id="range"></span><button id="next" type="button">Next</button></div>
+  </section>
+</main>
+<script src="/static/vendor/chart.umd.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

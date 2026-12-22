@@ -4,8 +4,8 @@ Analyze SSH authentication logs, store the events in a database, detect
 attack patterns with transparent, tunable rules and explore the results through
 a REST API.
 
-> **Status: work in progress (v0.2).** Parser, storage, detection rules, CLI and
-> REST API are done and tested. A web dashboard is next (see [Roadmap](#roadmap)).
+> **Status: work in progress (v0.3).** Parser, storage, detection rules, CLI and
+> REST API and web dashboard are done and tested. Next: Docker Compose with PostgreSQL (see [Roadmap](#roadmap)).
 
 ## Features
 
@@ -19,6 +19,7 @@ a REST API.
 | `ssh_password_spray` | One IP trying many different accounts, even slowly | 5 distinct accounts, gaps ≤ 5 min | MEDIUM, HIGH at 15+ |
 | `ssh_success_after_failures` | Successful login after failures from the same IP | 3 failures in the last 10 min | HIGH, CRITICAL if same account |
 
+- Web dashboard: failures-per-hour chart, alerts, top attackers, filterable event table, log upload
 - REST API with search, filtering, pagination, statistics and log upload (OpenAPI docs at `/docs`)
 - Idempotent ingestion: re-ingesting a file replaces its events instead of duplicating them
 - Detection is pure functions over events, so every rule is unit tested without a database
@@ -45,6 +46,7 @@ app/
 ├── db.py            # SQLAlchemy tables and write helpers
 ├── queries.py       # filtering, pagination and statistics
 ├── ingest.py        # parse -> store -> detect
+├── static/          # dashboard (HTML, CSS, JS) and vendored Chart.js (MIT)
 ├── api/             # FastAPI app (main.py) and response models (schemas.py)
 └── cli.py           # authwatch ingest | alerts | serve
 ```
@@ -62,7 +64,7 @@ python -m pip install -e ".[dev]"
 authwatch ingest sample_logs/auth_sample.log --year 2026
 authwatch alerts --min-severity high
 
-# Start the API, then open http://127.0.0.1:8000/docs
+# Start the server: dashboard at http://127.0.0.1:8000/  API docs at /docs
 authwatch serve
 ```
 
@@ -110,6 +112,7 @@ GitHub Actions runs it on Python 3.11 and 3.12 for every push.
 - Uploads are capped at 10 MB, and the client-supplied file name is reduced to its base name.
 - `POST /api/ingest` can be protected with a shared key: set `AUTHWATCH_API_KEY` and send it as the `X-API-Key` header.
 - The server binds to 127.0.0.1 by default. Do not expose it without authentication and TLS in front.
+- The dashboard is served with a strict Content-Security-Policy (same-origin only, no inline scripts) and renders all log data with `textContent`, never `innerHTML`.
 - The `raw` field of events contains untrusted log text; clients must escape it before rendering as HTML.
 - No secrets are stored in the repository. The bundled sample log is synthetic and uses reserved documentation IP ranges.
 
@@ -127,7 +130,7 @@ GitHub Actions runs it on Python 3.11 and 3.12 for every push.
 
 - [x] Log parser, detection rules, CLI
 - [x] REST API with filtering, statistics and upload
-- [ ] Web dashboard (timeline, severity filter, IP drill-down)
+- [x] Web dashboard (chart, severity filter, IP drill-down)
 - [ ] Docker Compose setup with PostgreSQL
 - [ ] Windows Security event ingestion
 - [ ] Optional LLM-generated incident summaries on top of rule-based findings

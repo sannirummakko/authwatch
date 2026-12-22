@@ -8,6 +8,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, UploadFile
 from sqlalchemy.orm import Session
 
@@ -26,6 +28,9 @@ from app.models import EventType, Severity
 from app.queries import get_stats, search_alerts, search_events
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
+STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+# Strict CSP for the dashboard: only same-origin scripts and styles, no inline code.
+DASHBOARD_CSP = "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'"
 
 SeverityName = Literal["low", "medium", "high", "critical"]
 
@@ -157,5 +162,21 @@ def create_app(database_url: str | None = None) -> FastAPI:
             source=source,
         )
         return IngestOut(**summary.__dict__)
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        # /docs (Swagger UI) needs inline scripts, so the CSP covers the dashboard only.
+        if request.url.path == "/" or request.url.path.startswith("/static/"):
+            response.headers["Content-Security-Policy"] = DASHBOARD_CSP
+        return response
+
+    @app.get("/", include_in_schema=False)
+    def dashboard() -> FileResponse:
+        return FileResponse(STATIC_DIR / "index.html")
+
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
     return app
