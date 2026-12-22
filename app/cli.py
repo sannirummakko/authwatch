@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from datetime import datetime
 
@@ -44,6 +45,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ingest.add_argument("--source", help="name to store the file under (default: file name)")
 
+    serve = sub.add_parser("serve", help="start the REST API (docs at /docs)")
+    serve.add_argument("--host", default="127.0.0.1", help="bind address (default: 127.0.0.1)")
+    serve.add_argument("--port", type=int, default=8000)
+
     alerts = sub.add_parser("alerts", help="show stored alerts")
     alerts.add_argument(
         "--min-severity",
@@ -55,6 +60,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+
+    if args.command == "serve":
+        import uvicorn
+
+        if args.db:
+            os.environ["AUTHWATCH_DATABASE_URL"] = args.db
+        uvicorn.run("app.api.main:create_app", factory=True, host=args.host, port=args.port)
+        return 0
+
     engine = make_engine(args.db)
     init_db(engine)
 
