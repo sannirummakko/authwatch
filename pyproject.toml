@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "authwatch"
+version = "0.1.0"
+description = "SSH authentication log analyzer with rule-based attack detection"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["SQLAlchemy>=2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+authwatch = "app.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
